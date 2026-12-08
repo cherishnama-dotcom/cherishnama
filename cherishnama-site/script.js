@@ -38,47 +38,34 @@ document.querySelectorAll('.faq-item').forEach(item=>{
   };
 });
 
-// inquiry form -> web3forms (ajax, stays on page)
+// inquiry form -> whatsapp (opens WhatsApp with the details pre-filled)
 const inq=document.getElementById('inquiry');
 if(inq){
+  const WA='919815734131';
   const dateInput=inq.querySelector('input[name="Event date"]');
   const todayStr=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
   if(dateInput) dateInput.min=todayStr();
   inq.addEventListener('submit',e=>{
     e.preventDefault();
-    const btn=inq.querySelector('button[type=submit]'),msg=inq.querySelector('.formmsg'),label=btn.textContent;
+    const msg=inq.querySelector('.formmsg');
+    const get=n=>{const el=inq.querySelector('[name="'+n+'"]');return el?el.value.trim():''};
     if(dateInput&&dateInput.value&&dateInput.value<todayStr()){
       msg.hidden=false;msg.className='formmsg err';
       msg.textContent='Please pick an event date in the future.';
       return;
     }
-    btn.disabled=true;btn.textContent='Sending...';
-    const get=n=>{const el=inq.querySelector('[name="'+n+'"]');return el?el.value:''};
-    const bc=inq.querySelector('[name="botcheck"]');
-    const payload={
-      name:get('Name'),
-      contact:get('Email or phone'),
-      eventType:get('Event type'),
-      eventDate:get('Event date'),
-      guests:get('Guest count'),
-      message:get('Message'),
-      botcheck:!!(bc&&bc.checked)
-    };
-    const ctrl=new AbortController(),to=setTimeout(()=>ctrl.abort(),15000);
-    fetch('/api/inquiry',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),signal:ctrl.signal})
-      .then(r=>r.json())
-      .then(d=>{
-        if(d.success){
-          inq.reset();
-          msg.hidden=false;msg.className='formmsg ok';
-          msg.textContent='Thank you! We have received your inquiry and will reply within a day.';
-        }else{throw new Error()}
-      })
-      .catch(()=>{
-        msg.hidden=false;msg.className='formmsg err';
-        msg.innerHTML='Could not send just now. Please WhatsApp us at <a href="https://wa.me/919815734131">+91 98157 34131</a>.';
-      })
-      .finally(()=>{clearTimeout(to);btn.disabled=false;btn.textContent=label});
+    const lines=['Hi Cherishnama, I would like to plan an event.'];
+    const add=(label,val)=>{if(val)lines.push(label+': '+val)};
+    add('Name',get('Name'));
+    add('Contact',get('Email or phone'));
+    add('Event',get('Event type'));
+    add('Date',get('Event date'));
+    add('Guests',get('Guest count'));
+    add('Details',get('Message'));
+    const url='https://wa.me/'+WA+'?text='+encodeURIComponent(lines.join('\n'));
+    window.open(url,'_blank');
+    msg.hidden=false;msg.className='formmsg ok';
+    msg.innerHTML='Opening WhatsApp with your details - just tap Send. If it does not open, <a href="'+url+'" target="_blank">click here</a> or message us at +91 98157 34131.';
   });
 }
 
