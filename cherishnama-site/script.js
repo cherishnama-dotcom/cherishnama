@@ -53,8 +53,19 @@ if(inq){
       return;
     }
     btn.disabled=true;btn.textContent='Sending...';
+    const get=n=>{const el=inq.querySelector('[name="'+n+'"]');return el?el.value:''};
+    const bc=inq.querySelector('[name="botcheck"]');
+    const payload={
+      name:get('Name'),
+      contact:get('Email or phone'),
+      eventType:get('Event type'),
+      eventDate:get('Event date'),
+      guests:get('Guest count'),
+      message:get('Message'),
+      botcheck:!!(bc&&bc.checked)
+    };
     const ctrl=new AbortController(),to=setTimeout(()=>ctrl.abort(),15000);
-    fetch('https://api.web3forms.com/submit',{method:'POST',headers:{'Accept':'application/json'},body:new FormData(inq),signal:ctrl.signal})
+    fetch('/api/inquiry',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),signal:ctrl.signal})
       .then(r=>r.json())
       .then(d=>{
         if(d.success){
